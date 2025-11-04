@@ -3,10 +3,10 @@ services:
     name: autonome-dxf-cleaner
     env: python
     buildCommand: |
-      cd backend && pip install -r requirements.txt && \
-      cd ../frontend && npm ci && npm run build && \
-      mkdir -p ../backend/app/static && \
-      cp -r dist/* ../backend/app/static/
+      pip install -r requirements.txt && \
+      cd frontend && npm ci && npm run build && \
+      cd .. && mkdir -p backend/app/static && \
+      cp -r frontend/dist/* backend/app/static/
     startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
