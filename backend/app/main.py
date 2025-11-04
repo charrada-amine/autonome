@@ -109,16 +109,42 @@ async def download(filename: str) -> FileResponse:
 # Servir les fichiers statiques du frontend (si disponibles)
 # Cette route doit être définie EN DERNIER pour ne pas intercepter les routes API
 STATIC_DIR = BASE_DIR / "app" / "static"
+
 if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    # Servir tous les fichiers statiques (assets CSS, JS, images, etc.)
+    # Vite génère les fichiers dans dist/ avec assets/, vite.svg, etc.
+    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+    
+    # Servir les autres fichiers statiques (comme vite.svg, favicon, etc.)
+    # On utilise un chemin qui ne conflit pas avec les routes API
+    @app.get("/vite.svg")
+    async def serve_vite_svg():
+        vite_svg = STATIC_DIR / "vite.svg"
+        if vite_svg.exists():
+            return FileResponse(vite_svg, media_type="image/svg+xml")
+        raise HTTPException(status_code=404)
     
     # Servir index.html pour toutes les routes non-API
     from fastapi.responses import HTMLResponse
     
+    @app.get("/", response_class=HTMLResponse)
+    async def serve_index():
+        """Servir index.html pour la route racine"""
+        index_path = STATIC_DIR / "index.html"
+        if index_path.exists():
+            return HTMLResponse(content=index_path.read_text())
+        raise HTTPException(status_code=404, detail="Frontend not found")
+    
     @app.get("/{full_path:path}", response_class=HTMLResponse)
     async def serve_frontend(full_path: str):
+        """Servir index.html pour toutes les autres routes (SPA routing)"""
         # Ignorer les routes API et les fichiers statiques
-        if (full_path.startswith(("api/", "static/", "clean", "download/", "healthz", "docs", "openapi.json"))):
+        # Les routes POST comme /clean sont automatiquement ignorées (c'est GET uniquement)
+        if full_path.startswith(("api/", "assets/", "static/", "download/", "docs/", "openapi.json")):
+            raise HTTPException(status_code=404, detail="Not found")
+        
+        # Vérifier que ce n'est pas une route API connue (GET)
+        if full_path in ("healthz", "vite.svg"):
             raise HTTPException(status_code=404, detail="Not found")
         
         # Servir index.html pour toutes les autres routes (SPA routing)
