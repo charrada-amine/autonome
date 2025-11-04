@@ -1,0 +1,3 @@
+# Ce fichier garde le dossier dans Git même s'il est vide
+# Les fichiers .dxf sont ignorés car trop volumineux pour GitHub (~600 MB)
+

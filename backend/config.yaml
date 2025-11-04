@@ -1,0 +1,4 @@
+cleaning:
+  frame_layer_pattern: "RP"
+  output_suffix: ".cleaned"
+  tolerance: 0.01
